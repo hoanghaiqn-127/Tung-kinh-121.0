@@ -1,0 +1,114 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/intl.dart';
+import 'package:audioplayers/audioplayers.dart'; // Thêm vào pubspec.yaml
+
+void main() => runApp(const TungKinhApp());
+
+class TungKinhApp extends StatelessWidget {
+  const TungKinhApp({super.key});
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Tụng Kinh Hằng Ngày',
+      theme: ThemeData(
+        primarySwatch: Colors.amber,
+        fontFamily: 'NotoSerif',
+        scaffoldBackgroundColor: const Color(0xFFFFF8E7),
+      ),
+      home: const DailySutraScreen(),
+      debugShowCheckedModeBanner: false,
+    );
+  }
+}
+
+class DailySutraScreen extends StatefulWidget {
+  const DailySutraScreen({super.key});
+  @override
+  State<DailySutraScreen> createState() => _DailySutraScreenState();
+}
+
+class _DailySutraScreenState extends State<DailySutraScreen> {
+  final List<Map<String, String>> _sutras = [
+    {
+      "title": "Kinh A Di Đà",
+      "content": "Nam mô A Di Đà Phật. Niệm Phật một tiếng, phước sinh vô lượng. Niệm Phật một ngày, nghiệp chướng tiêu tan.",
+      "source": "Kinh A Di Đà"
+    },
+    {
+      "title": "Kinh Phúc Đức",
+      "content": "Người giữ lòng từ bi, không sát sinh, không trộm cắp, không nói dối, không uống rượu, sẽ được phước báo lớn.",
+      "source": "Kinh Tứ Thập Nhị Chương"
+    },
+    {
+      "title": "Kinh Tâm",
+      "content": "Tâm sinh vạn pháp. Tâm tịnh thì cõi tịnh. Tâm an thì đời an. Tâm từ thì thế giới từ bi.",
+      "source": "Kinh Hoa Nghiêm"
+    },
+    // Thêm kinh khác nếu cần
+  ];
+
+  late Map<String, String> _todaySutra;
+  bool _hasReadToday = false;
+  String _todayKey = '';
+  final AudioPlayer _player = AudioPlayer();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTodaySutra();
+  }
+
+  Future<void> _loadTodaySutra() async {
+    final prefs = await SharedPreferences.getInstance();
+    final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+    _todayKey = 'read_$today';
+
+    setState(() {
+      final index = DateTime.now().day % _sutras.length;
+      _todaySutra = _sutras[index];
+      _hasReadToday = prefs.getBool(_todayKey) ?? false;
+    });
+  }
+
+  Future<void> _markAsRead() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_todayKey, true);
+    setState(() {
+      _hasReadToday = true;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Đã tụng kinh hôm nay – Phước lành tăng trưởng!')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Tụng Kinh Hằng Ngày')),
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.self_improvement, size: 80, color: Colors.amber),
+            const SizedBox(height: 20),
+            Text('Ngày ${DateTime.now().day}', style: const TextStyle(fontSize: 20)),
+            const SizedBox(height: 20),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                _todaySutra["content"] ?? "",
+                style: const TextStyle(fontSize: 18),
+                textAlign: TextAlign.center,
+              ),
+            ),
+            ElevatedButton(
+              onPressed: _hasReadToday ? null : _markAsRead,
+              child: Text(_hasReadToday ? "Đã tụng hôm nay" : "Đánh dấu đã tụng kinh"),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
